@@ -275,7 +275,7 @@ export const AUDIO_FORMATS: AudioFormatSpec[] = [
   },
   {
     id: 'vinyl-pre-only',
-    name: 'Vinil só com Pré-ênfase (Sem Pós)',
+    name: 'Vinil só com Pré',
     shortLabel: 'Só Pré-RIAA',
     category: 'vinyl',
     categoryLabel: 'Leitura sem De-ênfase',

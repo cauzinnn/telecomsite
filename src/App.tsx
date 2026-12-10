@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Play, Square, Upload, Volume2 } from 'lucide-react';
 import { AudioLabEngine, type SignalSourceId } from './audio/AudioLabEngine';
-import { ComparisonTable } from './components/ComparisonTable';
 import { RiaaChart } from './components/RiaaChart';
 import { SpectrumCanvas } from './components/SpectrumCanvas';
 import { FORMAT_BY_ID, type FormatId } from './data/formats';
@@ -9,7 +8,6 @@ import { FORMAT_BY_ID, type FormatId } from './data/formats';
 const SOURCE_OPTIONS: { id: SignalSourceId; label: string }[] = [
   { id: 'music', label: 'Música' },
   { id: 'sweep', label: 'Varredura 20–20k' },
-  { id: 'pink', label: 'Ruído Rosa' },
 ];
 
 const FORMAT_GROUPS: { title: string; ids: FormatId[] }[] = [
@@ -36,7 +34,6 @@ export function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
   const [grooveRadius, setGrooveRadius] = useState(0.85);
-  const [viewMode, setViewMode] = useState<'spectrum' | 'waveform'>('spectrum');
   const [customFileName, setCustomFileName] = useState('');
   const [uploadError, setUploadError] = useState('');
 
@@ -201,31 +198,6 @@ export function App() {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center bg-[#EBE4D3] p-1 rounded border border-[#1F2BE0]/15">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('spectrum')}
-                  className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    viewMode === 'spectrum'
-                      ? 'bg-[#F7F3EA] text-[#1F2BE0]'
-                      : 'text-[#4C5266] hover:text-[#161925]'
-                  }`}
-                >
-                  Espectro
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('waveform')}
-                  className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    viewMode === 'waveform'
-                      ? 'bg-[#F7F3EA] text-[#1F2BE0]'
-                      : 'text-[#4C5266] hover:text-[#161925]'
-                  }`}
-                >
-                  Onda
-                </button>
-              </div>
-
               <label className="inline-flex items-center gap-1.5 text-xs text-[#4C5266]">
                 <Volume2 className="w-4 h-4 text-[#161925]" />
                 <input
@@ -246,14 +218,13 @@ export function App() {
             <p className="text-xs text-[#B91C1C] font-medium">{uploadError}</p>
           )}
 
-          {/* Spectrum / Waveform Canvas */}
+          {/* Spectrum Canvas */}
           <SpectrumCanvas
             analyser={analyser}
             sampleRate={sampleRate}
             isPlaying={isPlaying}
             format={currentFormat}
             grooveRadius={grooveRadius}
-            viewMode={viewMode}
           />
 
           {/* Vinyl Groove Position (v = w * r) */}
@@ -344,14 +315,6 @@ export function App() {
           Curva RIAA (Pré-ênfase e De-ênfase)
         </h2>
         <RiaaChart />
-      </section>
-
-      {/* Comparison Table */}
-      <section className="space-y-3">
-        <h2 className="font-serif text-2xl text-[#161925]">
-          Parâmetros Comparativos
-        </h2>
-        <ComparisonTable selectedId={selectedId} onSelect={handleSelectFormat} />
       </section>
     </main>
   );

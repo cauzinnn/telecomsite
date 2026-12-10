@@ -1,7 +1,7 @@
 import { FORMAT_BY_ID, type FormatId } from '../data/formats';
 import { computeRiaaIirCoefficients } from './riaaMath';
 
-export type SignalSourceId = 'music' | 'sweep' | 'pink' | 'file';
+export type SignalSourceId = 'music' | 'sweep' | 'file';
 
 function createSoftSaturationCurve(drive: number, asymmetric = false): Float32Array<ArrayBuffer> {
   const samples = 2048;
@@ -145,40 +145,6 @@ function buildSweepBuffer(ctx: AudioContext): AudioBuffer {
     const val = Math.sin(phase) * 0.36 * fade;
     left[i] = val;
     right[i] = val;
-  }
-
-  return buffer;
-}
-
-function buildPinkNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  const sr = ctx.sampleRate;
-  const duration = 5.0;
-  const length = Math.floor(sr * duration);
-  const buffer = ctx.createBuffer(2, length, sr);
-
-  for (let ch = 0; ch < 2; ch++) {
-    const data = buffer.getChannelData(ch);
-    let b0 = 0,
-      b1 = 0,
-      b2 = 0,
-      b3 = 0,
-      b4 = 0,
-      b5 = 0,
-      b6 = 0;
-    let seed = ch === 0 ? 918273 : 372819;
-    for (let i = 0; i < length; i++) {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const white = (seed / 0xffffffff) * 2 - 1;
-      b0 = 0.99886 * b0 + white * 0.0555179;
-      b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.969 * b2 + white * 0.153852;
-      b3 = 0.8665 * b3 + white * 0.3104856;
-      b4 = 0.55 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.016898;
-      const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.055;
-      b6 = white * 0.115926;
-      data[i] = Math.max(-0.9, Math.min(0.9, pink));
-    }
   }
 
   return buffer;
@@ -348,8 +314,6 @@ export class AudioLabEngine {
     if (!this.buffers[sourceId]) {
       if (sourceId === 'sweep') {
         this.buffers.sweep = buildSweepBuffer(ctx);
-      } else if (sourceId === 'pink') {
-        this.buffers.pink = buildPinkNoiseBuffer(ctx);
       } else {
         this.buffers.music = buildSynthesizedMusicBuffer(ctx);
       }

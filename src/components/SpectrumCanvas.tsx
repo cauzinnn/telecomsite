@@ -8,7 +8,6 @@ interface SpectrumCanvasProps {
   isPlaying: boolean;
   format: AudioFormatSpec;
   grooveRadius: number;
-  viewMode: 'spectrum' | 'waveform';
 }
 
 const FREQ_TICKS = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000, 20000];
@@ -58,14 +57,13 @@ export function SpectrumCanvas({
   isPlaying,
   format,
   grooveRadius,
-  viewMode,
 }: SpectrumCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const peakHoldRef = useRef<Float32Array | null>(null);
 
   useEffect(() => {
     peakHoldRef.current = null;
-  }, [format.id, grooveRadius, viewMode]);
+  }, [format.id, grooveRadius]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -107,9 +105,8 @@ export function SpectrumCanvas({
       const freqToX = (hz: number) =>
         padL + ((Math.log10(Math.max(minFreq, Math.min(maxFreq, hz))) - logMin) / (logMax - logMin)) * plotW;
 
-      if (viewMode === 'spectrum') {
-        // Horizontal dB grid lines (-90 to 0 dB)
-        const dbLines = [0, -15, -30, -45, -60, -75, -90];
+      // Horizontal dB grid lines (-90 to 0 dB)
+      const dbLines = [0, -15, -30, -45, -60, -75, -90];
         ctx.font = '11px "DM Mono", monospace';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
@@ -255,71 +252,6 @@ export function SpectrumCanvas({
             padT + plotH - 8,
           );
         }
-      } else {
-        // Time-domain waveform oscilloscope
-        const midY = padT + plotH / 2;
-        ctx.strokeStyle = 'rgba(31, 43, 224, 0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padL, midY);
-        ctx.lineTo(padL + plotW, midY);
-        ctx.stroke();
-
-        // Amplitude guide lines (+1 / -1)
-        for (const amp of [0.5, -0.5, 0.9, -0.9]) {
-          const y = midY - amp * (plotH * 0.44);
-          ctx.strokeStyle = 'rgba(31, 43, 224, 0.07)';
-          ctx.beginPath();
-          ctx.moveTo(padL, y);
-          ctx.lineTo(padL + plotW, y);
-          ctx.stroke();
-        }
-
-        ctx.font = '11px "DM Mono", monospace';
-        ctx.fillStyle = '#4C5266';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('+1.0', padL - 8, midY - plotH * 0.44);
-        ctx.fillText('0.0', padL - 8, midY);
-        ctx.fillText('-1.0', padL - 8, midY + plotH * 0.44);
-
-        if (isPlaying && analyser) {
-          const td = new Float32Array(analyser.fftSize);
-          analyser.getFloatTimeDomainData(td);
-
-          // Trigger on rising zero-crossing for stable oscilloscope look
-          let startIdx = 0;
-          for (let i = 1; i < td.length / 2; i++) {
-            if (td[i - 1] < 0 && td[i] >= 0) {
-              startIdx = i;
-              break;
-            }
-          }
-
-          const windowSamples = Math.min(1024, td.length - startIdx);
-          ctx.beginPath();
-          for (let i = 0; i < windowSamples; i++) {
-            const x = padL + (i / (windowSamples - 1)) * plotW;
-            const val = Math.max(-1, Math.min(1, td[startIdx + i]));
-            const y = midY - val * (plotH * 0.44);
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle = format.dsp.riaaMode === 'no-eq-raw' ? '#B91C1C' : '#1F2BE0';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = '#4C5266';
-          ctx.font = '12px "Hanken Grotesk", sans-serif';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'bottom';
-          ctx.fillText(
-            'Osciloscópio no domínio do tempo · Inicie o áudio para observar amplitude e saturação',
-            padL + 8,
-            padT + plotH - 8,
-          );
-        }
-      }
 
       // Outer border of plot area
       ctx.strokeStyle = 'rgba(31, 43, 224, 0.25)';
@@ -336,13 +268,13 @@ export function SpectrumCanvas({
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [analyser, sampleRate, isPlaying, format, grooveRadius, viewMode]);
+  }, [analyser, sampleRate, isPlaying, format, grooveRadius]);
 
   return (
     <canvas
       ref={canvasRef}
       className="w-full h-64 md:h-72 block rounded border border-[#1F2BE0]/20 bg-[#F7F3EA]"
-      aria-label="Analisador de espectro e forma de onda em tempo real"
+      aria-label="Analisador de espectro em tempo real"
     />
   );
 }
